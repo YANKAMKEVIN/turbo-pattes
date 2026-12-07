@@ -6,6 +6,10 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/TurboPattes/Core/**/*.cs" />
+    <!-- Thème « paddock en autocollants » : la partie pure (palette, vocabulaire, mouvement), testée hors Unity. -->
+    <Compile Include="../../Assets/TurboPattes/Game/UI/Theme/PaddockPalette.cs" Link="Theme/PaddockPalette.cs" />
+    <Compile Include="../../Assets/TurboPattes/Game/UI/Theme/PaddockVocabulary.cs" Link="Theme/PaddockVocabulary.cs" />
+    <Compile Include="../../Assets/TurboPattes/Game/UI/Theme/PaddockMotion.cs" Link="Theme/PaddockMotion.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

@@ -1,5 +1,6 @@
 using TurboPattes.Core;
 using TurboPattes.Game.Kart;
+using TurboPattes.Game.UI.Theme;
 using TurboPattes.Game.Visuals;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -8,26 +9,40 @@ using UnityEngine.InputSystem.EnhancedTouch;
 namespace TurboPattes.Game.UI
 {
     /// <summary>
-    /// Composants IMGUI partagés par le HUD et les menus, direction « arcade sportif » (docs/design/da-arcade-sportif.md) :
-    /// Saira Condensed, plaques carbone derrière les informations de course, fiches blanc piste à coin coupé,
-    /// surlignage rouge course, repères obliques jaune signal, chiffres à largeur fixe.
+    /// Composants IMGUI partagés par le HUD et les menus, identité « paddock en autocollants »
+    /// (docs/da/paddock-autocollants.md) : tout est un autocollant à bord blanc découpé, avec une ombre courte et parfois
+    /// un coin décollé ; titres et boutons en Luckiest Guy ; damiers et plaques de numéro de course. Les couleurs et les
+    /// contrastes viennent de <see cref="PaddockPalette"/> (code pur, testé), le dessin de <see cref="StickerKit"/>.
     /// Clics lus via l'Input System (souris et tactile). Les clics se lisent dans Update (une fois par image), le dessin dans OnGUI.
     /// </summary>
     public sealed class UiKit
     {
-        public static readonly Color Carbon = Of(Palette.Carbon);
-        public static readonly Color Graphite = Of(Palette.Graphite);
-        public static readonly Color Chalk = Of(Palette.Chalk);
-        public static readonly Color Red = Of(Palette.Red);
-        public static readonly Color Signal = Of(Palette.Signal);
-        public static readonly Color Telemetry = Of(Palette.Telemetry);
-        public static readonly Color Steel = Of(Palette.Steel);
+        // Les noms d'origine sont gardés pour les écrans : « Carbon » est l'asphalte, « Chalk » le blanc de l'autocollant,
+        // « Signal » le jaune paddock, « Telemetry » le bleu.
+        public static readonly Color Carbon = Of(PaddockPalette.Asphalt);
+        public static readonly Color Graphite = Of(PaddockPalette.AsphaltLight);
+        public static readonly Color Chalk = Of(PaddockPalette.Sticker);
+        public static readonly Color Red = Of(PaddockPalette.Red);
+        public static readonly Color Signal = Of(PaddockPalette.Yellow);
+        public static readonly Color Telemetry = Of(PaddockPalette.Blue);
+        public static readonly Color Steel = Of(PaddockPalette.Backing);
+        /// <summary>Aplat de sélection et d'action principale : le jaune paddock (texte à l'asphalte, 11,9:1).</summary>
+        public static readonly Color Pick = Of(PaddockPalette.Yellow);
+        /// <summary>Texte secondaire sur blanc.</summary>
+        public static readonly Color InkSoft = Of(PaddockPalette.AsphaltSoft);
 
-        /// <summary>Titres, positions (Bold) ; commandes (SemiBold) ; descriptions (Regular).</summary>
-        public GUIStyle Huge, Big, Medium, Small, Body;
+        /// <summary>Couleur de texte lisible sur un aplat de la palette (asphalte ou blanc, le plus contrasté).</summary>
+        public static Color TextOn(Color fill) => Of(PaddockPalette.TextOn(new Rgb(fill.r, fill.g, fill.b)));
+
+        /// <summary>
+        /// Titres et positions en Luckiest Guy (Huge, Big) ; chiffres et informations de course en Saira Condensed (Medium,
+        /// Small : chiffres à largeur fixe) ; phrases en Saira (Body) ; boutons et intitulés en Luckiest Guy
+        /// (DisplayMedium, DisplaySmall).
+        /// </summary>
+        public GUIStyle Huge, Big, Medium, Small, Body, DisplayMedium, DisplaySmall;
         public float Scale { get; private set; }
 
-        static Font _bold, _semiBold, _regular;
+        static Font _bold, _semiBold, _regular, _display;
         static bool _fontsLoaded;
 
         public static Color Of(Rgb c, float a = 1f) => new(c.R, c.G, c.B, a);
@@ -41,6 +56,7 @@ namespace TurboPattes.Game.UI
             _bold = Resources.Load<Font>(Typography.Bold);
             _semiBold = Resources.Load<Font>(Typography.SemiBold) ?? _bold;
             _regular = Resources.Load<Font>(Typography.Regular) ?? _semiBold;
+            _display = Resources.Load<Font>(PaddockType.Display) ?? _bold;
             if (_bold == null) Debug.LogWarning("[TurboPattes] Police Saira Condensed introuvable dans Resources/Fonts : police par défaut.");
         }
 
@@ -51,24 +67,45 @@ namespace TurboPattes.Game.UI
             if (Big != null && Mathf.Approximately(scale, Scale)) return;
             Scale = scale;
             LoadFonts();
-            Big = new GUIStyle { font = _bold, fontSize = Mathf.RoundToInt(60 * scale), fontStyle = _bold == null ? FontStyle.Bold : FontStyle.Normal, normal = { textColor = Color.white } };
-            Huge = new GUIStyle(Big) { fontSize = Mathf.RoundToInt(110 * scale) };
-            Medium = new GUIStyle(Big) { font = _semiBold, fontSize = Mathf.RoundToInt(29 * scale) };
-            Small = new GUIStyle(Big) { font = _semiBold, fontSize = Mathf.RoundToInt(20 * scale) };
-            Body = new GUIStyle(Big) { font = _regular, fontSize = Mathf.RoundToInt(24 * scale) };
+            var bold = new GUIStyle { font = _bold, fontSize = Mathf.RoundToInt(60 * scale), fontStyle = _bold == null ? FontStyle.Bold : FontStyle.Normal, normal = { textColor = Color.white } };
+            Big = new GUIStyle(bold) { font = _display, fontSize = Mathf.RoundToInt(54 * scale) };
+            Huge = new GUIStyle(Big) { fontSize = Mathf.RoundToInt(100 * scale) };
+            Medium = new GUIStyle(bold) { font = _semiBold, fontSize = Mathf.RoundToInt(29 * scale) };
+            Small = new GUIStyle(bold) { font = _semiBold, fontSize = Mathf.RoundToInt(20 * scale) };
+            Body = new GUIStyle(bold) { font = _regular, fontSize = Mathf.RoundToInt(24 * scale) };
+            DisplayMedium = new GUIStyle(Big) { fontSize = Mathf.RoundToInt(26 * scale) };
+            DisplaySmall = new GUIStyle(Big) { fontSize = Mathf.RoundToInt(18 * scale) };
         }
 
         /// <summary>Texte net (sans ombre par défaut : les informations reposent sur une plaque ou une fiche).</summary>
+        static readonly System.Collections.Generic.Dictionary<string, string> _lettered = new();
+
+        /// <summary>
+        /// Texte en police de titre toujours en capitales : les minuscules de Luckiest Guy sont des petites capitales
+        /// irrégulières qui cassent le lettrage d'autocollant. Mis en cache pour ne rien allouer à chaque image.
+        /// </summary>
+        static string Lettered(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return text;
+            if (_lettered.TryGetValue(text, out var up)) return up;
+            up = text.ToUpperInvariant();
+            if (_lettered.Count < 512) _lettered[text] = up;
+            return up;
+        }
+
         public void Label(Rect r, string text, GUIStyle style, Color color, TextAnchor anchor = TextAnchor.UpperLeft, float shadow = 0f)
         {
             var s = new GUIStyle(style) { alignment = anchor };
+            if (_display != null && style.font == _display) text = Lettered(text);
             if (shadow > 0f)
             {
                 float o = Mathf.Max(1f, shadow * Scale);
-                s.normal.textColor = Linear(new Color(Carbon.r, Carbon.g, Carbon.b, 0.75f * color.a));
+                s.normal.textColor = new Color(Carbon.r, Carbon.g, Carbon.b, 0.75f * color.a);
                 GUI.Label(new Rect(r.x + o, r.y + o, r.width, r.height), text, s);
             }
-            s.normal.textColor = Linear(color);
+            // Le texte IMGUI est déjà converti en espace linéaire par Unity (mesuré sur capture : l'encre #1B1B1B sortait
+            // noir pur et le jaune #FFD23F orange) : la couleur passe telle quelle, contrairement aux aplats DrawTexture.
+            s.normal.textColor = color;
             GUI.Label(r, text, s);
         }
 
@@ -93,7 +130,7 @@ namespace TurboPattes.Game.UI
                 _ => TextAnchor.UpperCenter,
             };
             var s = new GUIStyle(style) { alignment = vertical, clipping = TextClipping.Overflow };
-            s.normal.textColor = Linear(color);
+            s.normal.textColor = color;
             foreach (char c in text)
             {
                 float cw = FixedDigits.Cell(c) * size;
@@ -133,54 +170,68 @@ namespace TurboPattes.Game.UI
         }
 
         /// <summary>
-        /// Fiche à coin oblique (coin haut droit coupé de <paramref name="cut"/> pixels), avec une ombre courte et
-        /// nette décalée vers le bas, comme une fiche de chronométrage.
+        /// Fiche en autocollant : coins arrondis (rayon tiré de <paramref name="cut"/>), bord blanc découpé, ombre courte
+        /// si <paramref name="shadow"/> &gt; 0. Garde la signature de l'ancienne fiche à coin oblique.
         /// </summary>
         public static void Card(Rect r, Color fill, float cut, float shadow = 0f)
         {
-            if (shadow > 0f) CardShape(new Rect(r.x + shadow * 0.5f, r.y + shadow, r.width, r.height), new Color(Carbon.r, Carbon.g, Carbon.b, 0.4f * fill.a), cut);
-            CardShape(r, fill, cut);
+            float edge = Mathf.Clamp(Mathf.Min(r.width, r.height) * 0.06f, 2f, 6f);
+            StickerKit.Sticker(r, fill, edge, Mathf.Max(4f, cut * 0.55f), 0f, shadow);
         }
 
-        static void CardShape(Rect r, Color fill, float cut)
-        {
-            cut = Mathf.Clamp(cut, 0f, Mathf.Min(r.width, r.height));
-            if (cut < 1f) { Box(r, fill); return; }
-            Box(new Rect(r.x, r.y + cut, r.width, r.height - cut), fill);
-            Box(new Rect(r.x, r.y, r.width - cut, cut), fill);
-            GUI.DrawTexture(new Rect(r.xMax - cut, r.y, cut, cut), ProceduralTextures.Wedge, ScaleMode.StretchToFill, true, 0f, Linear(fill), 0f, 0f);
-        }
-
-        /// <summary>Plaque carbone presque opaque : contraste stable derrière les informations de course.</summary>
-        public void Plate(Rect r, float alpha = 1f) => Card(r, new Color(Carbon.r, Carbon.g, Carbon.b, 0.86f * alpha), Mathf.Min(r.height * 0.3f, 18f * Scale));
+        /// <summary>Plaque d'asphalte opaque (le bord blanc est dessous : une plaque translucide virerait au gris), cernée d'un bord blanc fin : contraste stable derrière les informations de course.</summary>
+        public void Plate(Rect r, float alpha = 1f) =>
+            StickerKit.Sticker(r, new Color(Carbon.r, Carbon.g, Carbon.b, alpha), Mathf.Max(1.5f, 2.5f * Scale), Mathf.Min(r.height * 0.3f, 12f * Scale));
 
         /// <summary>
-        /// Logo : le titre (<see cref="Brand.Title"/>) sur deux lignes penchées, blanc piste puis rouge course, emblème à
-        /// gauche (damier et chevrons sur pastille carbone), filets de vitesse acier derrière. Partagé par l'écran titre et l'écran de marque
-        /// (<see cref="BrandScreen"/>).
+        /// Plaque de numéro de course : autocollant blanc, numéro en Luckiest Guy à l'asphalte, liseré de couleur en
+        /// haut (la couleur du pilote).
+        /// </summary>
+        public void NumberPlate(Rect r, string number, Color stripe, float alpha = 1f)
+        {
+            float s = Scale;
+            StickerKit.Sticker(r, Alpha(Chalk, alpha), 3f * s, 10f * s, 0f, 4f * s);
+            Box(new Rect(r.x + 6 * s, r.y + 6 * s, r.width - 12 * s, 7 * s), Alpha(stripe, alpha), 3f * s);
+            var style = new GUIStyle(Big) { fontSize = Mathf.RoundToInt(r.height * 0.62f) };
+            Label(new Rect(r.x, r.y + r.height * 0.1f, r.width, r.height * 0.92f), number, style, Alpha(Carbon, alpha), TextAnchor.MiddleCenter);
+        }
+
+        /// <summary>
+        /// Logo : le titre (<see cref="Brand.Title"/>) lettré en vinyle sur un grand autocollant d'asphalte penché, première
+        /// ligne en jaune paddock, seconde en rouge course, damier dessous et plaque de numéro « 7 » collée de travers.
+        /// Partagé par l'écran titre et l'écran de marque (<see cref="BrandScreen"/>).
         /// </summary>
         public void Logo(Vector2 pivot, float s, float a)
         {
             var m = GUI.matrix;
-            var shear = Matrix4x4.identity;
-            shear.m01 = -LogoIntro.Slant;
-            shear.m03 = LogoIntro.Slant * pivot.y;
-            GUI.matrix = m * shear;
-            // Filets de vitesse : trois traits qui filent derrière les lettres, vers la gauche.
-            Box(new Rect(pivot.x - 420 * s, pivot.y - 34 * s, 300 * s, 10 * s), Alpha(Steel, 0.9f * a));
-            Box(new Rect(pivot.x - 470 * s, pivot.y - 8 * s, 380 * s, 14 * s), Alpha(Red, 0.9f * a));
-            Box(new Rect(pivot.x - 430 * s, pivot.y + 24 * s, 260 * s, 6 * s), Alpha(Steel, 0.9f * a));
-            var logo = new GUIStyle(Huge) { fontSize = Mathf.RoundToInt(130 * s) };
+            GUIUtility.RotateAroundPivot(-4f, pivot);
+            var plate = new Rect(pivot.x - 330 * s, pivot.y - 150 * s, 660 * s, 300 * s);
+            StickerKit.Sticker(plate, Alpha(Carbon, a), 9 * s, 34 * s, 0f, 8 * s);
+            StickerKit.Checker(new Rect(plate.x + 26 * s, plate.yMax - 46 * s, plate.width - 52 * s, 22 * s), 11 * s, Alpha(Chalk, a), Alpha(Carbon, a));
+            var logo = new GUIStyle(Huge) { fontSize = Mathf.RoundToInt(118 * s) };
             var lines = Brand.LogoLines();
-            Label(new Rect(pivot.x - 400 * s, pivot.y - 136 * s, 860 * s, 140 * s), lines[0], logo, Alpha(Chalk, a), TextAnchor.MiddleCenter, 6f);
-            Label(new Rect(pivot.x - 400 * s, pivot.y - 14 * s, 860 * s, 140 * s), lines[1], logo, Alpha(Red, a), TextAnchor.MiddleCenter, 6f);
+            StickerKit.Lettering(new Rect(plate.x, plate.y + 6 * s, plate.width, 130 * s), lines[0], logo, Alpha(Signal, a), Alpha(Chalk, a), 5 * s);
+            StickerKit.Lettering(new Rect(plate.x, plate.y + 112 * s, plate.width, 130 * s), lines[1], logo, Alpha(Red, a), Alpha(Chalk, a), 5 * s);
             GUI.matrix = m;
-            // L'emblème, à gauche du mot, sur une pastille carbone cerclée d'acier.
-            var badge = new Vector2(pivot.x - 290 * s, pivot.y - 62 * s);
-            Disc(badge, 70 * s, Alpha(Steel, a));
-            Disc(badge, 64 * s, Alpha(Carbon, a));
-            GUI.DrawTexture(new Rect(badge.x - 52 * s, badge.y - 52 * s, 104 * s, 104 * s), Icons.Emblem(), ScaleMode.ScaleToFit, true, 0f,
-                new Color(1f, 1f, 1f, a), 0f, 0f);
+            // Plaque de numéro collée de travers sur le coin du logo.
+            var badge = new Rect(plate.xMax - 92 * s, plate.y - 46 * s, 116 * s, 100 * s);
+            GUIUtility.RotateAroundPivot(9f, badge.center);
+            NumberPlate(badge, "7", Red, a);
+            GUI.matrix = m;
+        }
+
+        /// <summary>Petit autocollant de sponsor inventé (aucune vraie marque), penché de <paramref name="tilt"/> degrés.</summary>
+        public void SponsorSticker(Vector2 center, string name, Color fill, float tilt, float alpha = 1f)
+        {
+            float s = Scale;
+            var style = new GUIStyle(DisplaySmall) { fontSize = Mathf.RoundToInt(22 * s) };
+            float w = style.CalcSize(new GUIContent(name)).x + 34 * s, h = 42 * s;
+            var r = new Rect(center.x - w * 0.5f, center.y - h * 0.5f, w, h);
+            var m = GUI.matrix;
+            GUIUtility.RotateAroundPivot(tilt, center);
+            StickerKit.Sticker(r, Alpha(fill, alpha), 4 * s, h * 0.5f, 0f, 3 * s);
+            Label(r, name, style, Alpha(TextOn(fill), alpha), TextAnchor.MiddleCenter);
+            GUI.matrix = m;
         }
 
         /// <summary>Repère oblique : parallélogramme penché vers la droite (pente <paramref name="slant"/>).</summary>
@@ -196,35 +247,52 @@ namespace TurboPattes.Game.UI
             GUI.matrix = m;
         }
 
-        /// <summary>Titre de bloc : repère oblique jaune signal puis texte (couleur au choix selon le fond).</summary>
+        /// <summary>Titre de bloc : petit drapeau à damier puis texte en Luckiest Guy (couleur au choix selon le fond).</summary>
         public void Caption(Rect r, string text, Color textColor, GUIStyle style = null)
         {
-            float s = Scale;
-            Slash(new Rect(r.x + 4 * s, r.y + r.height * 0.2f, 7 * s, r.height * 0.6f), Signal);
-            Label(new Rect(r.x + 20 * s, r.y, r.width - 20 * s, r.height), text, style ?? Medium, textColor, TextAnchor.MiddleLeft);
+            float s = Scale, cell = 5 * s;
+            StickerKit.Checker(new Rect(r.x + 2 * s, r.y + r.height * 0.5f - cell * 2f, cell * 3f, cell * 4f), cell, Carbon, Chalk);
+            Label(new Rect(r.x + 24 * s, r.y, r.width - 24 * s, r.height), text, style ?? DisplaySmall, textColor, TextAnchor.MiddleLeft);
         }
 
         // IMGUI ne convertit pas les couleurs en espace linéaire : sans ça, tout sort délavé.
-        public static Color Linear(Color c) =>
-            QualitySettings.activeColorSpace == ColorSpace.Linear ? new Color(c.linear.r, c.linear.g, c.linear.b, c.a) : c;
+        public static Color Linear(Color c) => StickerKit.Linear(c);
 
         /// <summary>
-        /// Bouton en fiche à coin oblique. Action principale : rouge course, texte blanc ; secondaire : blanc piste, texte carbone.
-        /// <paramref name="focused"/> (navigation clavier/manette) l'encadre de carbone et ajoute un repère oblique jaune.
+        /// Bouton en autocollant : bord blanc découpé, ombre courte, coin bas droit un peu décollé
+        /// (<paramref name="peel"/> : part du coin levée, de 0 à 1). Action principale : jaune paddock ; secondaire :
+        /// blanc. Libellé en Luckiest Guy à l'asphalte. <paramref name="focused"/> (navigation clavier/manette) l'entoure
+        /// d'un liseré d'asphalte épais et pose une flèche rouge à gauche.
         /// </summary>
-        public void Button(Rect r, string text, bool primary, bool focused = false, GUIStyle style = null, float alpha = 1f, bool disabled = false)
+        public void Button(Rect r, string text, bool primary, bool focused = false, GUIStyle style = null, float alpha = 1f, bool disabled = false, float peel = 0.35f)
         {
-            float s = Scale, cut = Mathf.Min(r.height * 0.3f, 16f * s);
+            float s = Scale, edge = Mathf.Clamp(r.height * 0.08f, 2f * s, 5f * s), radius = Mathf.Min(r.height * 0.32f, 16f * s);
+            float corner = Mathf.Min(r.height * 0.42f, 26f * s) * Mathf.Clamp01(peel);
             if (focused)
             {
-                float f = 4f * s;
-                CardShape(new Rect(r.x - f, r.y - f, r.width + 2 * f, r.height + 2 * f), Alpha(Carbon, alpha), cut + f);
+                float f = edge + 4f * s;
+                StickerKit.Shape(new Rect(r.x - f, r.y - f, r.width + 2 * f, r.height + 2 * f), Alpha(Carbon, alpha), radius + f, 0f);
             }
-            var fill = disabled ? new Color(Chalk.r, Chalk.g, Chalk.b, 0.45f) : primary ? Red : Chalk;
-            Card(r, Alpha(fill, alpha), cut, focused ? 0f : 4f * s);
-            if (focused) Slash(new Rect(r.x + 10 * s, r.y + r.height * 0.22f, 7 * s, r.height * 0.56f), Alpha(primary ? Signal : Red, alpha));
-            var textColor = disabled ? Alpha(Carbon, 0.45f) : primary ? Chalk : Carbon;
-            Label(r, text, style ?? Medium, Alpha(textColor, alpha), TextAnchor.MiddleCenter);
+            var fill = disabled ? Steel : primary ? Pick : Chalk;
+            StickerKit.Sticker(r, Alpha(fill, alpha), edge, radius, corner, focused ? 0f : 4f * s);
+            if (focused) Arrow(new Rect(r.x + 8 * s, r.center.y - 9 * s, 14 * s, 18 * s), Alpha(Red, alpha));
+            var textColor = disabled ? Alpha(Carbon, 0.55f) : TextOn(fill);
+            Label(new Rect(r.x, r.y + 2 * s, r.width - corner * 0.3f, r.height), text, DisplayFor(style), Alpha(textColor, alpha), TextAnchor.MiddleCenter);
+        }
+
+        /// <summary>Le style de bouton en police de titre qui correspond à un style de texte (Big reste Big).</summary>
+        GUIStyle DisplayFor(GUIStyle style)
+        {
+            if (style == null || style == Medium) return DisplayMedium;
+            if (style == Small) return DisplaySmall;
+            return style;
+        }
+
+        /// <summary>Flèche pleine vers la droite (repère de focus) : un chevron de deux traits obliques.</summary>
+        static void Arrow(Rect r, Color c)
+        {
+            Slash(new Rect(r.x, r.y, r.width * 0.45f, r.height * 0.5f), c, -0.9f);
+            Slash(new Rect(r.x, r.center.y, r.width * 0.45f, r.height * 0.5f), c, 0.9f);
         }
 
         /// <summary>Choix d'un sélecteur : surligné en rouge quand il est retenu.</summary>

@@ -1,5 +1,6 @@
 using System;
 using TurboPattes.Core;
+using TurboPattes.Game.UI.Theme;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -64,11 +65,14 @@ namespace TurboPattes.Game.UI
             _ui.Logo(pivot, s, a);
             GUI.matrix = m;
 
-            var tagline = new Rect(w * 0.5f - 290 * s, pivot.y + 122 * s, 580 * s, 44 * s);
-            _ui.Label(tagline, Brand.Tagline.ToUpperInvariant(), _ui.Medium, UiKit.Alpha(UiKit.Chalk, a), TextAnchor.MiddleCenter);
-            // Trait rouge qui file de gauche à droite sous l'accroche, comme une ligne de départ.
+            var tagline = new Rect(w * 0.5f - 250 * s, pivot.y + 176 * s, 500 * s, 48 * s);
+            UiKit.Card(tagline, UiKit.Alpha(UiKit.Chalk, a), 14 * s, 4 * s);
+            _ui.Label(tagline, Brand.Tagline.ToUpperInvariant(), _ui.DisplaySmall, UiKit.Alpha(UiKit.Carbon, a), TextAnchor.MiddleCenter);
+            // Bande de damier qui se déroule de gauche à droite sous l'accroche, comme une ligne de départ.
             float sweep = BrandSplash.Sweep(t);
-            UiKit.Box(new Rect(tagline.x, tagline.yMax + 6 * s, tagline.width * sweep, 5 * s), UiKit.Alpha(UiKit.Red, a));
+            if (sweep > 0f)
+                StickerKit.Checker(new Rect(tagline.x, tagline.yMax + 10 * s, tagline.width * sweep, 12 * s), 6 * s,
+                    UiKit.Alpha(UiKit.Chalk, a), UiKit.Alpha(UiKit.Carbon, a));
         }
     }
 }

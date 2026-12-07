@@ -2,6 +2,7 @@ using System;
 using TurboPattes.Core;
 using TurboPattes.Game.App;
 using TurboPattes.Game.Audio;
+using TurboPattes.Game.UI.Theme;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -151,8 +152,8 @@ namespace TurboPattes.Game.UI
             _ui.EnsureStyles();
             float s = S, w = Screen.width, h = Screen.height;
             UiKit.Box(new Rect(0, 0, w, h), UiKit.Alpha(UiKit.Carbon, 0.94f));
-            _ui.Label(new Rect(0, h * 0.06f, w, 80 * s), "Réglages", _ui.Big, UiKit.Chalk, TextAnchor.MiddleCenter);
-            UiKit.Slash(new Rect(w * 0.5f - 70 * s, h * 0.06f + 76 * s, 140 * s, 8 * s), UiKit.Red, 1.2f);
+            _ui.Label(new Rect(0, h * 0.06f, w, 80 * s), PaddockVocabulary.Settings, _ui.Big, UiKit.Chalk, TextAnchor.MiddleCenter);
+            StickerKit.Checker(new Rect(w * 0.5f - 84 * s, h * 0.06f + 76 * s, 168 * s, 12 * s), 6 * s, UiKit.Chalk, UiKit.Carbon);
             for (int i = 0; i < Rows.Length; i++)
             {
                 var r = RowRect(i);
@@ -166,13 +167,13 @@ namespace TurboPattes.Game.UI
                 }
                 if (i == Rows.Length - 1)
                 {
-                    _ui.Button(new Rect(r.center.x - 150 * s, r.y + 10 * s, 300 * s, r.height), "Retour", true, focus);
+                    _ui.Button(new Rect(r.center.x - 150 * s, r.y + 10 * s, 300 * s, r.height), PaddockVocabulary.Back.TrimStart('<', ' '), true, focus);
                     continue;
                 }
-                // Ligne en fiche blanc piste ; la ligne active est surlignée en rouge.
-                UiKit.Card(r, focus ? UiKit.Red : UiKit.Chalk, 16 * s, 4 * s);
-                var ink = focus ? UiKit.Chalk : UiKit.Carbon;
-                if (focus) UiKit.Slash(new Rect(r.x + 10 * s, r.y + r.height * 0.22f, 7 * s, r.height * 0.56f), UiKit.Signal);
+                // Ligne en autocollant blanc ; la ligne active passe au jaune paddock, avec un damier en marge.
+                UiKit.Card(r, focus ? UiKit.Pick : UiKit.Chalk, 16 * s, 4 * s);
+                var ink = UiKit.Carbon;
+                if (focus) StickerKit.Checker(new Rect(r.x + 8 * s, r.y + r.height * 0.25f, 12 * s, r.height * 0.5f), 6 * s, UiKit.Carbon, UiKit.Chalk);
                 _ui.Label(new Rect(r.x + 28 * s, r.y, 300 * s, r.height), Rows[i], _ui.Medium, ink, TextAnchor.MiddleLeft);
                 if (i == 3) DrawZones(r, s);
                 var valueRect = new Rect(Minus(i).xMax, r.y, Plus(i).x - Minus(i).xMax, r.height);
@@ -183,16 +184,16 @@ namespace TurboPattes.Game.UI
                         {
                             bool on = half == ToggleSide(i);
                             var seg = ToggleHalf(i, half);
-                            // Choix retenu : jaune sur la ligne active (rouge), rouge sinon ; l'autre reste en retrait.
-                            UiKit.Card(seg, on ? (focus ? UiKit.Signal : UiKit.Red) : UiKit.Alpha(focus ? UiKit.Chalk : UiKit.Carbon, 0.16f), 9 * s);
-                            _ui.Label(seg, SettingsRows.ToggleNames[i][half], _ui.Small, on ? (focus ? UiKit.Carbon : UiKit.Chalk) : UiKit.Alpha(ink, 0.6f), TextAnchor.MiddleCenter);
+                            // Choix retenu : pastille d'asphalte (texte blanc) ; l'autre reste en retrait, texte adouci.
+                            if (on) UiKit.Card(seg, UiKit.Carbon, 9 * s);
+                            _ui.Label(seg, SettingsRows.ToggleNames[i][half], _ui.DisplaySmall, on ? UiKit.Chalk : UiKit.InkSoft, TextAnchor.MiddleCenter);
                         }
                         continue;
                     case SettingKind.Gauge:
                         DrawGauge(i, valueRect, focus, s);
                         break;
                     default:
-                        _ui.Label(valueRect, Value(i), _ui.Medium, focus ? UiKit.Signal : UiKit.Red, TextAnchor.MiddleCenter);
+                        _ui.Label(valueRect, Value(i), _ui.DisplayMedium, UiKit.Carbon, TextAnchor.MiddleCenter);
                         break;
                 }
                 var minus = Minus(i); var plus = Plus(i);
@@ -215,14 +216,14 @@ namespace TurboPattes.Game.UI
                 _ => (GameSession.TouchSensitivity, 0.5f, 1.5f),
             };
             _ui.Digits(new Rect(area.x, area.y + 3 * s, area.width, area.height * 0.5f), Value(row), _ui.Small,
-                focus ? UiKit.Signal : UiKit.Red, TextAnchor.MiddleCenter);
+                UiKit.Carbon, TextAnchor.MiddleCenter);
             int lit = SettingsRows.Lit(value, min, max);
             float pad = 8 * s, step = (area.width - 2 * pad) / SettingsRows.Notches;
             for (int k = 0; k < SettingsRows.Notches; k++)
             {
                 var notch = new Rect(area.x + pad + k * step + step * 0.25f, area.y + area.height * 0.56f, step * 0.5f, area.height * 0.28f);
-                var on = focus ? UiKit.Signal : UiKit.Red;
-                UiKit.Slash(notch, k < lit ? on : UiKit.Alpha(focus ? UiKit.Chalk : UiKit.Carbon, 0.22f));
+                var on = focus ? UiKit.Carbon : UiKit.Red;
+                UiKit.Slash(notch, k < lit ? on : UiKit.Alpha(UiKit.Carbon, 0.18f));
             }
         }
 
