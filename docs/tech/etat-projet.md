@@ -4,7 +4,7 @@ Jeu de karting arcade original **Turbo Grid** (nom choisi par Kevin le 2026-11-2
 objets ramassés sur la piste, 8 pilotes, 3 tours. Codes du genre, mais personnages, circuits, objets et interface
 propres au jeu (pas de reprise de Mario Kart ni d'aucun autre jeu existant).
 
-Dernière mise à jour : 2026-11-22.
+Dernière mise à jour : 2026-12-04.
 
 Dépôt : https://github.com/YANKAMKEVIN/turbo-pattes (privé, branche `main`). Pousser après chaque tâche.
 
@@ -20,6 +20,7 @@ Dépôt : https://github.com/YANKAMKEVIN/turbo-pattes (privé, branche `main`). 
 | Première étape | Prototype jouable : conduite, drift/turbo, un circuit, IA |
 | Nom du jeu (2026-11-21) | **Turbo Grid** : constante `Brand.Title` (logo, nom de l'application `productName`, menus de l'éditeur). Marque et disponibilité sur les stores à vérifier. |
 | Écran de lancement (2026-11-21) | **Logo Unity, puis écran de marque Turbo Grid** : splash Unity gardé (fond carbone `#14171B`, logo Unity clair), puis 1,8 s d'écran de marque en jeu (`UI/BrandScreen`, `Core/BrandSplash`) avec le logo du titre, l'accroche en Saira Condensed et un trait rouge, fondu sur le survol du circuit, puis l'écran titre. Une fois par lancement, jamais en autotest ; un toucher passe au fondu. Logo exportable : `tools/logo/turbo_grid_logo.py` → `docs/design/logo-turbo-grid.svg/.png`, `ecran-de-marque.svg/.png`. |
+| Identité d'interface (2026-12-04) | **« Paddock en autocollants »** : remplace l'habillage d'interface « arcade sportif » (pilotes, karts et circuits inchangés). Palette `#F23827` `#FFD23F` `#1B1B1B` `#3FA9F5`, police de titre Luckiest Guy (Apache 2.0), boutons-autocollants au coin décollé, verbe « Au départ ! ». Fiche : `docs/da/paddock-autocollants.md`, code `Game/UI/Theme/`. Version 0.2.0. |
 | Identifiant | `com.kevinyankam.turbopattes`, écran en paysage. **Gardé malgré le nouveau nom** : le changer créerait une nouvelle application sur le store. Le dépôt et les espaces de noms `TurboPattes.*` gardent aussi l'ancien nom. |
 
 ## Contenu du prototype
@@ -107,6 +108,8 @@ python3 ~/dev/turbo-pattes/tools/logo/turbo_grid_logo.py
 ```
 
 ## Vérifications faites (2026-11-01)
+
+- **Branche `claude/identite-*`, identité « paddock en autocollants » (2026-12-04, Mac)** : 226 tests NUnit verts (dont 16 nouveaux dans `tests/TurboPattes.Tests/Theme/` : palette, contrastes, vocabulaire, glyphes réellement présents dans Luckiest Guy, licence, mouvement), aussi en fr-FR ; `tools/csc-check.sh` (Core, Game, Editor) OK ; build Mac Unity 6000.6.3f1 réussi ; `-tp-menutest` (8 écrans) et coupe complète en autotest (4 courses + podium) sans exception. Correction au passage : le texte IMGUI ne doit pas passer par `Linear()` (Unity le convertit déjà ; l'encre sortait noir pur et le jaune orange). Non vérifié : téléphone (A17). Captures : `~/dev/_identites/turbo-pattes-avant-apres.png`.
 
 - **Branche `claude/suite-3`, écran de lancement (2026-11-22, conteneur Linux sans Unity)** : écran de marque après le splash Unity, fond du splash en carbone (ProjectSettings et `BuildScript.ConfigurePlayer`), logo en SVG/PNG. 209 tests NUnit verts (201 avant). Game/ compilé contre les assemblies de référence UnityEngine 2021.3 (NuGet) avec des stubs, sans nouvelle erreur ; Editor/ relu seulement. **À faire sur Mac/Android** : « Turbo Grid/Configurer le projet », build, lancer sans argument et regarder splash Unity sur carbone → logo Turbo Grid → fondu → logo du titre qui glisse ; toucher pendant l'écran de marque (passe au fondu) ; revenir au menu après une course (pas d'écran de marque) ; `-tp-menutest` (pas d'écran de marque, captures inchangées). Dans l'éditeur, Player Settings > Splash Image : vérifier « Show Splash Screen » et « Show Unity Logo » cochés, fond carbone, style « Light on Dark », aucune image de fond ni logo ajouté.
 

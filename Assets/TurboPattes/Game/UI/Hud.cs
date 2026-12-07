@@ -4,6 +4,7 @@ using TurboPattes.Game.Kart;
 using TurboPattes.Game.Race;
 using TurboPattes.Game.Visuals;
 using TurboPattes.Game.Audio;
+using TurboPattes.Game.UI.Theme;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -49,10 +50,10 @@ namespace TurboPattes.Game.UI
         Rect _mapRect;
         MapFit _mapFit;
         int[] _mapDots;
-        static readonly string[] PauseChoices = { "Reprendre", "Recommencer", "Réglages", "Menu" };
-        static readonly string[] ResultChoices = { "Rejouer", "Menu" };
-        static readonly string[] CupChoices = { "Course suivante", "Menu" };
-        static readonly string[] CupLastChoices = { "Podium", "Menu" };
+        static readonly string[] PauseChoices = { PaddockVocabulary.Resume, PaddockVocabulary.Restart, PaddockVocabulary.Settings, PaddockVocabulary.Menu };
+        static readonly string[] ResultChoices = { PaddockVocabulary.Replay, PaddockVocabulary.Menu };
+        static readonly string[] CupChoices = { PaddockVocabulary.NextRace, PaddockVocabulary.Menu };
+        static readonly string[] CupLastChoices = { PaddockVocabulary.Podium, PaddockVocabulary.Menu };
 
         string[] ResultLabels => Cup == null ? ResultChoices : Cup.IsLastRace ? CupLastChoices : CupChoices;
 
@@ -250,8 +251,10 @@ namespace TurboPattes.Game.UI
                 // Place : grand chiffre sur fiche blanc piste, rouge quand on mène.
                 int rank = p.Rank + 1;
                 var place = new Rect(right - 150 * s, top - 6 * s, 150 * s, 100 * s);
-                UiKit.Card(place, rank == 1 ? UiKit.Red : UiKit.Chalk, 22 * s, 4 * s);
-                var ink = rank == 1 ? UiKit.Chalk : UiKit.Carbon;
+                // Plaque de numéro de course : blanche, jaune paddock quand on mène, damier en tête.
+                UiKit.Card(place, rank == 1 ? UiKit.Pick : UiKit.Chalk, 22 * s, 4 * s);
+                StickerKit.Checker(new Rect(place.x + 10 * s, place.y + 6 * s, place.width - 20 * s, 8 * s), 4 * s, UiKit.Carbon, UiKit.Alpha(UiKit.Chalk, 0f));
+                var ink = UiKit.Carbon;
                 // Dépassement : le chiffre rebondit et une flèche montante (bleue) ou descendante (rouge) s'affiche.
                 var pt = Race.Place;
                 var placeStyle = pt.Showing ? new GUIStyle(_big) { fontSize = Mathf.RoundToInt(_big.fontSize * pt.Bounce) } : _big;
@@ -301,7 +304,7 @@ namespace TurboPattes.Game.UI
                 UiKit.Card(card, UiKit.Chalk, 20 * s, 4 * s);
                 Label(new Rect(card.x, card.y + 4 * s, card.width, 44 * s), Race.Circuit.Name, _medium, UiKit.Carbon, TextAnchor.MiddleCenter);
                 string sub = Cup != null ? $"{Cup.Def.Name} — course {Cup.Race + 1}/{Cups.RacesPerCup}" : Race.Solo ? "Contre-la-montre" : null;
-                if (sub != null) Label(new Rect(card.x, card.y + 44 * s, card.width, 34 * s), sub, _small, UiKit.Red, TextAnchor.MiddleCenter);
+                if (sub != null) Label(new Rect(card.x, card.y + 44 * s, card.width, 34 * s), sub, _small, UiKit.InkSoft, TextAnchor.MiddleCenter);
             }
             if (Race.BannerTime > 0f && !string.IsNullOrEmpty(Race.Banner))
                 Banner(Race.Banner, h * 0.3f, UiKit.Red, UiKit.Chalk, Mathf.Clamp01(Race.BannerTime * 2f), 64f);
@@ -361,11 +364,12 @@ namespace TurboPattes.Game.UI
             var c = new Vector2(w * 0.5f, y - r);
             Disc(c, r + 4 * s, UiKit.Chalk);
             Disc(c, r, UiKit.Red);
+            UiKit.Ring(c, r + 4 * s, 2f * s, UiKit.Carbon, 32);
             float ir = r * 0.78f;
             GUI.DrawTexture(new Rect(c.x - ir, c.y - ir, ir * 2f, ir * 2f), Icons.Item(Race.Threat), ScaleMode.ScaleToFit);
             var tag = new Rect(c.x - 80 * s, c.y + r + 6 * s, 160 * s, 26 * s);
             _ui.Plate(tag);
-            Label(tag, "DERRIÈRE !", _small, UiKit.Red, TextAnchor.MiddleCenter);
+            Label(tag, "DERRIÈRE !", _small, UiKit.Signal, TextAnchor.MiddleCenter);
         }
 
         /// <summary>Traits de vitesse radiaux sur les bords pendant le turbo et les sauts, plus ou moins nombreux selon la qualité.</summary>
@@ -413,15 +417,18 @@ namespace TurboPattes.Game.UI
             UiKit.Slash(new Rect(c.x + 3 * s, c.y + dy - hh * 0.5f + 3 * s, hw - 4 * s, hh - 6 * s), col, -k);
         }
 
-        /// <summary>Bandeau penché, comme un trait de peinture rapide, pour les annonces de course.</summary>
+        /// <summary>Bandeau d'annonce : grand autocollant penché, collé en travers de l'écran.</summary>
         void Banner(string text, float y, Color fill, Color ink, float alpha, float size)
         {
             float s = _scale, w = Screen.width;
             var st = new GUIStyle(_center) { fontSize = Mathf.RoundToInt(size * s) };
             float tw = st.CalcSize(new GUIContent(text)).x + 90 * s;
             var r = new Rect(w * 0.5f - tw * 0.5f, y, tw, size * 1.35f * s);
-            UiKit.Slash(r, UiKit.Alpha(fill, alpha), 0.25f);
+            var m = GUI.matrix;
+            GUIUtility.RotateAroundPivot(-3f, r.center);
+            StickerKit.Sticker(r, UiKit.Alpha(fill, alpha), 5 * s, 16 * s, 0f, 5 * s);
             Label(r, text, st, UiKit.Alpha(ink, alpha), TextAnchor.MiddleCenter);
+            GUI.matrix = m;
         }
 
         void DrawItemSlot(Vector2 c, float r, KartMotor p)
@@ -452,13 +459,13 @@ namespace TurboPattes.Game.UI
             {
                 var k = Race.Karts[order[r]];
                 float yy = y + r * row;
-                if (k.IsPlayer) Box(new Rect(x - 10 * s, yy, 190 * s, row), UiKit.Red);
-                _ui.Digits(new Rect(x, yy, 24 * s, row), (r + 1).ToString(), _small, k.IsPlayer ? UiKit.Chalk : UiKit.Signal, TextAnchor.MiddleCenter);
+                if (k.IsPlayer) Box(new Rect(x - 10 * s, yy, 190 * s, row), UiKit.Pick);
+                _ui.Digits(new Rect(x, yy, 24 * s, row), (r + 1).ToString(), _small, k.IsPlayer ? UiKit.Carbon : UiKit.Signal, TextAnchor.MiddleCenter);
                 // Tour de chronométrage : pastille couleur d'équipe, code à trois lettres, numéro.
                 Box(new Rect(x + 30 * s, yy + 4 * s, 5 * s, row - 8 * s), k.Spec.Kart);
-                Label(new Rect(x + 44 * s, yy, 70 * s, row), k.Spec.Code, _small, UiKit.Chalk, TextAnchor.MiddleLeft);
+                Label(new Rect(x + 44 * s, yy, 70 * s, row), k.Spec.Code, _small, k.IsPlayer ? UiKit.Carbon : UiKit.Chalk, TextAnchor.MiddleLeft);
                 _ui.Digits(new Rect(x + 110 * s, yy, 56 * s, row), k.Spec.Number.ToString(), _small,
-                    k.IsPlayer ? UiKit.Chalk : UiKit.Steel, TextAnchor.MiddleRight);
+                    k.IsPlayer ? UiKit.Carbon : UiKit.Steel, TextAnchor.MiddleRight);
             }
         }
 
@@ -480,12 +487,12 @@ namespace TurboPattes.Game.UI
                 int trend = _gapKart[side] == k ? _gapTrend[side] : 0;
                 // Devant : un écart qui fond est bon signe ; derrière : un écart qui grandit.
                 int good = side == 0 ? -trend : trend;
-                var col = good > 0 ? UiKit.Telemetry : good < 0 ? UiKit.Red : UiKit.Chalk;
+                var col = good > 0 ? UiKit.Telemetry : good < 0 ? UiKit.Signal : UiKit.Chalk;
                 Label(new Rect(x, yy, 96 * s, row), side == 0 ? "DEVANT" : "DERRIÈRE", _small, UiKit.Signal, TextAnchor.MiddleLeft);
                 UiKit.Portrait(new Vector2(x + 110 * s, yy + row * 0.5f), 12 * s, k.Spec);
                 Label(new Rect(x + 128 * s, yy, 90 * s, row), k.Spec.Name, _small, UiKit.Chalk, TextAnchor.MiddleLeft);
                 if (good != 0) Box(new Rect(x + width - 92 * s, yy + 4 * s, 76 * s, row - 8 * s), col);
-                _ui.Digits(new Rect(x + width - 92 * s, yy, 76 * s, row), RaceText.Seconds(gap), _small, UiKit.Chalk, TextAnchor.MiddleCenter);
+                _ui.Digits(new Rect(x + width - 92 * s, yy, 76 * s, row), RaceText.Seconds(gap), _small, good != 0 ? UiKit.Carbon : UiKit.Chalk, TextAnchor.MiddleCenter);
                 yy += row;
             }
         }
@@ -602,32 +609,32 @@ namespace TurboPattes.Game.UI
             var panel = new Rect(right - 250 * s, top - 6 * s, 250 * s, ghost ? 178 * s : 148 * s);
             UiKit.Card(panel, UiKit.Chalk, 20 * s, 4 * s);
             float px = panel.x + 16 * s, pw = panel.width - 32 * s;
-            Label(new Rect(px, top, pw, 30 * s), "MEILLEUR TOUR", _small, UiKit.Red, TextAnchor.MiddleLeft);
+            Label(new Rect(px, top, pw, 30 * s), "MEILLEUR TOUR", _small, UiKit.InkSoft, TextAnchor.MiddleLeft);
             _ui.Digits(new Rect(px, top + 26 * s, pw, 40 * s), bestLap > 0f ? FormatTime(bestLap) : "--:--,--", _medium, UiKit.Carbon, TextAnchor.MiddleRight);
-            Label(new Rect(px, top + 70 * s, pw, 30 * s), $"RECORD {Race.Laps} TOUR{(Race.Laps > 1 ? "S" : "")}", _small, UiKit.Red, TextAnchor.MiddleLeft);
+            Label(new Rect(px, top + 70 * s, pw, 30 * s), $"RECORD {Race.Laps} TOUR{(Race.Laps > 1 ? "S" : "")}", _small, UiKit.InkSoft, TextAnchor.MiddleLeft);
             _ui.Digits(new Rect(px, top + 96 * s, pw, 40 * s), bestTime > 0f ? FormatTime(bestTime) : "--:--,--", _medium, UiKit.Carbon, TextAnchor.MiddleRight);
             if (ghost)
-                Label(new Rect(px, top + 138 * s, pw, 30 * s), "FANTÔME DU MEILLEUR TOUR", _small, UiKit.Telemetry, TextAnchor.MiddleLeft);
+                Label(new Rect(px, top + 138 * s, pw, 30 * s), "FANTÔME DU MEILLEUR TOUR", _small, UiKit.InkSoft, TextAnchor.MiddleLeft);
             // Écart avec le meilleur tour aux temps intermédiaires et à la ligne : bleu en avance, rouge en retard.
             if (Ghost != null && Ghost.DeltaAge < 2.5f)
             {
                 float d = Ghost.Delta;
                 float a = Mathf.Clamp01((2.5f - Ghost.DeltaAge) * 2f);
                 var plate = new Rect(left - 10 * s, top + 136 * s, 150 * s, 50 * s);
-                UiKit.Card(plate, UiKit.Alpha(d <= 0f ? UiKit.Telemetry : UiKit.Red, a), 14 * s);
-                _ui.Digits(plate, RaceText.Gap(d), _medium, UiKit.Alpha(UiKit.Chalk, a), TextAnchor.MiddleCenter);
+                UiKit.Card(plate, UiKit.Alpha(d <= 0f ? UiKit.Telemetry : UiKit.Signal, a), 14 * s);
+                _ui.Digits(plate, RaceText.Gap(d), _medium, UiKit.Alpha(UiKit.Carbon, a), TextAnchor.MiddleCenter);
             }
         }
 
         /// <summary>Fond des écrans de fin et de pause : voile carbone sur la course.</summary>
         static void Veil(float w, float h, float alpha = 0.72f) => Box(new Rect(0, 0, w, h), UiKit.Alpha(UiKit.Carbon, alpha));
 
-        /// <summary>Grand titre blanc avec un repère oblique rouge dessous.</summary>
+        /// <summary>Grand titre en lettrage d'autocollant, souligné d'une bande de damier.</summary>
         void Title(string text, float y, float w)
         {
             float s = _scale;
             Label(new Rect(0, y, w, 80 * s), text, _big, UiKit.Chalk, TextAnchor.MiddleCenter);
-            UiKit.Slash(new Rect(w * 0.5f - 70 * s, y + 78 * s, 140 * s, 8 * s), UiKit.Red, 1.2f);
+            StickerKit.Checker(new Rect(w * 0.5f - 84 * s, y + 80 * s, 168 * s, 12 * s), 6 * s, UiKit.Chalk, UiKit.Carbon);
         }
 
         void DrawResults(float w, float h, float s)
@@ -658,11 +665,11 @@ namespace TurboPattes.Game.UI
                 if (k01 <= 0f) continue;
                 var k = Race.Karts[Race.Order[r]];
                 float yy = y + r * row, xx = x - (1f - k01) * 120 * s;
-                var ink = UiKit.Alpha(k.IsPlayer ? UiKit.Chalk : UiKit.Carbon, k01);
+                var ink = UiKit.Alpha(UiKit.Carbon, k01);
                 if (k.IsPlayer)
                 {
-                    UiKit.Card(new Rect(xx - 14 * s, yy - 3 * s, panelW + 28 * s, row + 6 * s), UiKit.Alpha(UiKit.Red, k01), 12 * s, 4 * s);
-                    UiKit.Slash(new Rect(xx - 4 * s, yy + 7 * s, 7 * s, row - 14 * s), UiKit.Alpha(UiKit.Signal, k01));
+                    UiKit.Card(new Rect(xx - 14 * s, yy - 3 * s, panelW + 28 * s, row + 6 * s), UiKit.Alpha(UiKit.Pick, k01), 12 * s, 4 * s);
+                    UiKit.Slash(new Rect(xx - 4 * s, yy + 7 * s, 7 * s, row - 14 * s), UiKit.Alpha(UiKit.Red, k01));
                 }
                 Label(new Rect(xx + 16 * s, yy, 60 * s, row), Ordinal(r + 1), _medium, ink, TextAnchor.MiddleLeft);
                 UiKit.Portrait(new Vector2(xx + 110 * s, yy + row * 0.5f), 16 * s, k.Spec);
@@ -686,7 +693,7 @@ namespace TurboPattes.Game.UI
                     var chip = new Rect(cx0 + i * (chipW + chipGap), by, chipW, 34 * s);
                     bool isBest = i == best && laps.Length > 1;
                     UiKit.Card(chip, UiKit.Alpha(isBest ? UiKit.Signal : UiKit.Chalk, lapsAlpha), 10 * s);
-                    Label(new Rect(chip.x + 10 * s, chip.y, 40 * s, chip.height), $"T{i + 1}", _small, UiKit.Alpha(UiKit.Red, lapsAlpha), TextAnchor.MiddleLeft);
+                    Label(new Rect(chip.x + 10 * s, chip.y, 40 * s, chip.height), $"T{i + 1}", _small, UiKit.Alpha(UiKit.InkSoft, lapsAlpha), TextAnchor.MiddleLeft);
                     _ui.Digits(new Rect(chip.x, chip.y, chip.width - 10 * s, chip.height), FormatTime(laps[i]), _small, UiKit.Alpha(UiKit.Carbon, lapsAlpha), TextAnchor.MiddleRight);
                 }
             }
@@ -740,15 +747,15 @@ namespace TurboPattes.Game.UI
             {
                 float yy = y + i * row;
                 bool best = i == bestIndex;
-                if (best) Box(new Rect(x, yy, panelW, row), UiKit.Red);
-                var ink = best ? UiKit.Chalk : UiKit.Carbon;
+                if (best) Box(new Rect(x, yy, panelW, row), UiKit.Pick);
+                var ink = UiKit.Carbon;
                 Label(new Rect(x + 20 * s, yy, 200 * s, row), $"Tour {i + 1}", _medium, ink, TextAnchor.MiddleLeft);
                 _ui.Digits(new Rect(x + panelW - 240 * s, yy, 220 * s, row), FormatTime(laps[i]), _medium, ink, TextAnchor.MiddleRight);
             }
             float ty = y + laps.Length * row;
             Box(new Rect(x + 16 * s, ty + 2 * s, panelW - 32 * s, 2 * s), UiKit.Alpha(UiKit.Carbon, 0.4f));
-            Label(new Rect(x + 20 * s, ty, 200 * s, row), "Total", _medium, UiKit.Red, TextAnchor.MiddleLeft);
-            _ui.Digits(new Rect(x + panelW - 240 * s, ty, 220 * s, row), FormatTime(p.FinishTime), _medium, UiKit.Red, TextAnchor.MiddleRight);
+            Label(new Rect(x + 20 * s, ty, 200 * s, row), "Total", _medium, UiKit.Carbon, TextAnchor.MiddleLeft);
+            _ui.Digits(new Rect(x + panelW - 240 * s, ty, 220 * s, row), FormatTime(p.FinishTime), _medium, UiKit.Carbon, TextAnchor.MiddleRight);
             float before = Ghost != null ? Ghost.BestTimeBefore : 0f;
             string recordText = before <= 0f ? "Premier temps sur ce circuit" : record ? $"Ancien record {FormatTime(before)}" : $"Record {FormatTime(before)}";
             Label(new Rect(x + 20 * s, ty + row, panelW - 40 * s, row), recordText, _ui.Body, UiKit.Carbon, TextAnchor.MiddleCenter);
@@ -775,7 +782,7 @@ namespace TurboPattes.Game.UI
                     _small, earned ? UiKit.Carbon : UiKit.Alpha(UiKit.Carbon, 0.45f), TextAnchor.MiddleLeft);
             }
             if (got > Ghost.MedalBefore)
-                Label(new Rect(x, y + 34 * s, w, 30 * s), $"Médaille {Medals.Name(got).ToLowerInvariant()} gagnée !", _small, UiKit.Red, TextAnchor.MiddleCenter);
+                Label(new Rect(x, y + 34 * s, w, 30 * s), $"Médaille {Medals.Name(got).ToLowerInvariant()} gagnée !", _small, UiKit.Carbon, TextAnchor.MiddleCenter);
         }
 
         /// <summary>Coupe : place à cette course, points gagnés et classement cumulé.</summary>
@@ -795,13 +802,13 @@ namespace TurboPattes.Game.UI
                 int id = ranking[r];
                 var spec = DriverSpec.Roster[id];
                 float yy = y + r * row;
-                var ink = id == me ? UiKit.Chalk : UiKit.Carbon;
-                if (id == me) Box(new Rect(x, yy, panelW, row), UiKit.Red);
+                var ink = UiKit.Carbon;
+                if (id == me) Box(new Rect(x, yy, panelW, row), UiKit.Pick);
                 Label(new Rect(x + 16 * s, yy, 60 * s, row), Ordinal(r + 1), _medium, ink, TextAnchor.MiddleLeft);
                 UiKit.Portrait(new Vector2(x + 110 * s, yy + row * 0.5f), 16 * s, spec);
                 Label(new Rect(x + 130 * s, yy, 200 * s, row), spec.Name, _medium, ink, TextAnchor.MiddleLeft);
                 Label(new Rect(x + 320 * s, yy, 120 * s, row), $"{Ordinal(st.LastPlace(id) + 1)} +{st.LastPoints(id)}", _small,
-                    id == me ? UiKit.Chalk : UiKit.Telemetry, TextAnchor.MiddleLeft);
+                    id == me ? UiKit.Carbon : UiKit.InkSoft, TextAnchor.MiddleLeft);
                 Label(new Rect(x + panelW - 176 * s, yy, 160 * s, row), $"{st.Total(id)} pts", _medium, ink, TextAnchor.MiddleRight);
             }
             DrawResultButtons();
@@ -831,7 +838,7 @@ namespace TurboPattes.Game.UI
             Label(new Rect(card.x + 24 * s, card.y + 22 * s, card.width - 48 * s, 50 * s), LeaveWarning.Question(toMenu, cup), _medium, UiKit.Carbon,
                 TextAnchor.MiddleCenter);
             Label(new Rect(card.x + 24 * s, card.y + 76 * s, card.width - 48 * s, 40 * s),
-                LeaveWarning.Loss(toMenu, cup, Cup?.Race ?? 0, Race.Solo), _ui.Body, UiKit.Red, TextAnchor.MiddleCenter);
+                LeaveWarning.Loss(toMenu, cup, Cup?.Race ?? 0, Race.Solo), _ui.Body, UiKit.InkSoft, TextAnchor.MiddleCenter);
             var buttons = ConfirmRects();
             _ui.Button(buttons[0], "Annuler", false, _focus == 0);
             _ui.Button(buttons[1], LeaveWarning.Confirm(toMenu), true, _focus == 1);

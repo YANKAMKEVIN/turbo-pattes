@@ -3,6 +3,7 @@ using TurboPattes.Game.App;
 using TurboPattes.Game.Audio;
 using TurboPattes.Game.Kart;
 using TurboPattes.Game.Track;
+using TurboPattes.Game.UI.Theme;
 using TurboPattes.Game.Visuals;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -157,12 +158,12 @@ namespace TurboPattes.Game.UI
             _ui.Label(new Rect(0, top, w, 70 * s), _cup.Def.Name, _ui.Big, UiKit.Carbon, TextAnchor.MiddleCenter);
             int playerPlace = System.Array.IndexOf(_ranking, _cup.Player);
             string verdict = playerPlace == 0 ? "Tu remportes la coupe !" : playerPlace < 3 ? $"Tu montes sur le podium ({Hud.Ordinal(playerPlace + 1)}) !" : $"Tu finis {Hud.Ordinal(playerPlace + 1)} de la coupe";
-            _ui.Label(new Rect(0, top + 66 * s, w, 40 * s), verdict, _ui.Medium, UiKit.Red, TextAnchor.MiddleCenter);
+            _ui.Label(new Rect(0, top + 66 * s, w, 40 * s), verdict, _ui.Medium, UiKit.Carbon, TextAnchor.MiddleCenter);
             if (_trophy > 0)
                 _ui.Label(new Rect(0, top + 104 * s, w, 32 * s), TrophyNames[_trophy] + (_newTrophy ? " gagné !" : ""), _ui.Small, UiKit.Carbon, TextAnchor.MiddleCenter);
             if (_unlocked)
                 _ui.Label(new Rect(0, top + 134 * s, w, 32 * s), $"Nouvelle coupe ouverte : {Cups.All[_cup.CupIndex + 1].Name}", _ui.Small,
-                    UiKit.Telemetry, TextAnchor.MiddleCenter);
+                    UiKit.InkSoft, TextAnchor.MiddleCenter);
 
             // Nom et points au-dessus de chaque marche.
             for (int i = 0; i < 3; i++)
@@ -171,9 +172,10 @@ namespace TurboPattes.Game.UI
                 if (sp.z <= 0f) continue;
                 var spec = DriverSpec.Roster[_ranking[i]];
                 var r = new Rect(sp.x - 110 * s, Screen.height - sp.y - 54 * s, 220 * s, 60 * s);
-                UiKit.Card(r, i == 0 ? UiKit.Red : UiKit.Alpha(UiKit.Carbon, 0.88f), 14 * s);
-                _ui.Label(new Rect(r.x, r.y + 2 * s, r.width, 32 * s), $"{Hud.Ordinal(i + 1)}  {spec.Name}", _ui.Medium, UiKit.Chalk, TextAnchor.MiddleCenter);
-                _ui.Label(new Rect(r.x, r.y + 32 * s, r.width, 26 * s), $"{_cup.Standings.Total(_ranking[i])} pts", _ui.Small, UiKit.Signal, TextAnchor.MiddleCenter);
+                // Plaques de podium : autocollant jaune pour le vainqueur, asphalte pour les deux autres.
+                UiKit.Card(r, i == 0 ? UiKit.Pick : UiKit.Alpha(UiKit.Carbon, 0.92f), 14 * s);
+                _ui.Label(new Rect(r.x, r.y + 2 * s, r.width, 32 * s), $"{Hud.Ordinal(i + 1)}  {spec.Name}", _ui.Medium, i == 0 ? UiKit.Carbon : UiKit.Chalk, TextAnchor.MiddleCenter);
+                _ui.Label(new Rect(r.x, r.y + 32 * s, r.width, 26 * s), $"{_cup.Standings.Total(_ranking[i])} pts", _ui.Small, i == 0 ? UiKit.Carbon : UiKit.Signal, TextAnchor.MiddleCenter);
             }
 
             // Classement complet, à droite.
@@ -184,15 +186,15 @@ namespace TurboPattes.Game.UI
                 var spec = DriverSpec.Roster[_ranking[r]];
                 float y = py + r * row;
                 bool me = _ranking[r] == _cup.Player;
-                var ink = me ? UiKit.Chalk : UiKit.Carbon;
-                if (me) UiKit.Box(new Rect(px - 10 * s, y, pw + 20 * s, row), UiKit.Red);
+                var ink = UiKit.Carbon;
+                if (me) UiKit.Box(new Rect(px - 10 * s, y, pw + 20 * s, row), UiKit.Pick);
                 _ui.Label(new Rect(px, y, 40 * s, row), (r + 1).ToString(), _ui.Small, ink, TextAnchor.MiddleLeft);
                 UiKit.Portrait(new Vector2(px + 52 * s, y + row * 0.5f), 12 * s, spec);
                 _ui.Label(new Rect(px + 72 * s, y, 110 * s, row), spec.Name, _ui.Small, ink, TextAnchor.MiddleLeft);
                 _ui.Label(new Rect(px + pw - 80 * s, y, 80 * s, row), $"{_cup.Standings.Total(_ranking[r])} pts", _ui.Small, ink, TextAnchor.MiddleRight);
             }
 
-            _ui.Button(MenuButton(), "Menu", true, true);
+            _ui.Button(MenuButton(), PaddockVocabulary.Menu, true, true);
         }
     }
 }

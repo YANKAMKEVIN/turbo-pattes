@@ -4,6 +4,7 @@ using TurboPattes.Game.App;
 using TurboPattes.Game.Audio;
 using TurboPattes.Game.Kart;
 using TurboPattes.Game.Track;
+using TurboPattes.Game.UI.Theme;
 using TurboPattes.Game.Visuals;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -127,7 +128,8 @@ namespace TurboPattes.Game.UI
             var safe = new Rect(sa.xMin + 24 * s, h - sa.yMax + 16 * s, sa.width - 48 * s, sa.height - 32 * s);
             var l = new Layout { S = s, Safe = safe };
             float cx = safe.center.x;
-            l.PlayButton = new Rect(cx - 170 * s, safe.y + safe.height * 0.66f, 340 * s, 86 * s);
+            // Le verbe principal, en grand autocollant jaune à droite (le logo occupe la gauche).
+            l.PlayButton = new Rect(safe.xMax - 430 * s, safe.y + safe.height * 0.6f, 410 * s, 112 * s);
             l.Back = new Rect(safe.x, safe.y, 150 * s, 54 * s);
             l.Settings = new Rect(safe.x, safe.yMax - 60 * s, 190 * s, 56 * s);
 
@@ -463,7 +465,7 @@ namespace TurboPattes.Game.UI
         {
             float s = l.S, w = UnityEngine.Screen.width, h = UnityEngine.Screen.height;
             UiKit.Box(new Rect(0, 0, w, h), UiKit.Alpha(UiKit.Carbon, 0.8f));
-            _ui.Button(l.GridClose, "< Retour", false, false, _ui.Small);
+            _ui.Button(l.GridClose, PaddockVocabulary.Back, false, false, _ui.Small);
             _ui.Label(new Rect(0, l.Safe.y, w, 54 * s), "Choisis ton circuit", _ui.Big, UiKit.Chalk, TextAnchor.MiddleCenter);
             if (_silX == null)
             {
@@ -483,8 +485,9 @@ namespace TurboPattes.Game.UI
                 var r = l.GridCells[i];
                 bool current = i == _circuit, focus = i == _gridIndex;
                 if (focus) UiKit.Card(new Rect(r.x - 5 * s, r.y - 5 * s, r.width + 10 * s, r.height + 10 * s), UiKit.Chalk, 25 * s);
-                UiKit.Card(r, current ? UiKit.Red : UiKit.Carbon, 20 * s, focus ? 0f : 4f * s);
-                var ink = UiKit.Chalk;
+                var cellFill = current ? UiKit.Pick : UiKit.Carbon;
+                UiKit.Card(r, cellFill, 20 * s, focus ? 0f : 4f * s);
+                var ink = UiKit.TextOn(cellFill);
                 // Silhouette du tracé.
                 float[] xs = _silX[i], zs = _silZ[i];
                 var fit = MiniMap.Fit(xs, zs, r.x, r.y + 8 * s, r.width, r.height - 90 * s, 18 * s);
@@ -504,29 +507,41 @@ namespace TurboPattes.Game.UI
             }
         }
 
+        static readonly Color[] SponsorFills = { UiKit.Chalk, UiKit.Signal, UiKit.Telemetry, UiKit.Chalk };
+        static readonly float[] SponsorTilts = { -7f, 5f, -3f, 8f };
+
         void DrawTitle(Layout l)
         {
             float s = l.S, w = UnityEngine.Screen.width, h = UnityEngine.Screen.height;
             float a = 1f - _camBlend * 2f;
             UiKit.Box(new Rect(0, 0, w, h), UiKit.Alpha(UiKit.Carbon, 0.3f * a));
 
-            // Logo penché en Saira Condensed, avec l'emblème (damier et chevrons) et des filets de vitesse ; il arrive en glissant.
+            // Bande de damier en travers du bas de l'écran, comme la ligne d'arrivée peinte sur le paddock.
+            StickerKit.Checker(new Rect(0, l.Safe.yMax - 6 * s, w, 22 * s), 11 * s, UiKit.Alpha(UiKit.Carbon, 0.85f * a), UiKit.Alpha(UiKit.Chalk, 0.85f * a));
+
+            // Logo collé à gauche, penché ; il arrive en glissant.
             float since = Time.time - _titleShownAt;
-            var pivot = new Vector2(w * 0.5f + LogoIntro.Offset(since) * w * 0.8f, l.Safe.y + l.Safe.height * 0.3f);
+            var pivot = new Vector2(l.Safe.x + 360 * s + LogoIntro.Offset(since) * w * 0.8f, l.Safe.y + l.Safe.height * 0.36f);
             float la = a * LogoIntro.Alpha(since);
             _ui.Logo(pivot, s, la);
-            var sub = new Rect(w * 0.5f - 290 * s, pivot.y + 122 * s, 580 * s, 44 * s);
-            _ui.Plate(sub, a);
-            _ui.Label(sub, Brand.Tagline.ToUpperInvariant(), _ui.Medium, UiKit.Alpha(UiKit.Chalk, a), TextAnchor.MiddleCenter);
+            var sub = new Rect(pivot.x - 250 * s, pivot.y + 176 * s, 500 * s, 48 * s);
+            UiKit.Card(sub, UiKit.Alpha(UiKit.Chalk, la), 14 * s, 4 * s);
+            _ui.Label(sub, Brand.Tagline.ToUpperInvariant(), _ui.DisplaySmall, UiKit.Alpha(UiKit.Carbon, la), TextAnchor.MiddleCenter);
 
-            float pulse = 1f + Mathf.Sin(Time.time * 4f) * 0.03f;
+            // Autocollants de sponsors inventés, collés en vrac au-dessus du bouton de départ.
             var b = l.PlayButton;
-            var pb = new Rect(b.center.x - b.width * pulse * 0.5f, b.center.y - b.height * pulse * 0.5f, b.width * pulse, b.height * pulse);
-            _ui.Button(pb, "Jouer", true, true, _ui.Big, a);
-            var hint = new Rect(w * 0.5f - 190 * s, b.yMax + 16 * s, 380 * s, 32 * s);
+            for (int i = 0; i < 4; i++)
+            {
+                var c = new Vector2(b.x + (i % 2 == 0 ? 90 : 300) * s, l.Safe.y + (i < 2 ? 60 : 150) * s + (i % 2) * 24 * s);
+                _ui.SponsorSticker(c, PaddockVocabulary.Sponsors[i], SponsorFills[i], SponsorTilts[i], a);
+            }
+
+            // « Au départ ! » : grand autocollant jaune dont le coin se décolle puis se recolle au repos.
+            _ui.Button(b, PaddockVocabulary.StartVerb, true, true, _ui.Big, a, false, 0.25f + 0.75f * StickerKit.PeelAt(Time.time));
+            var hint = new Rect(b.center.x - 190 * s, b.yMax + 20 * s, 380 * s, 32 * s);
             _ui.Plate(hint, 0.85f * a);
             _ui.Label(hint, "Touche l'écran, Entrée ou A", _ui.Body, UiKit.Alpha(UiKit.Chalk, a), TextAnchor.MiddleCenter);
-            _ui.Button(l.Settings, "Réglages", false, false, _ui.Small, a);
+            _ui.Button(l.Settings, PaddockVocabulary.Settings, false, false, _ui.Small, a);
         }
 
         void DrawPilot(Layout l)
@@ -534,17 +549,23 @@ namespace TurboPattes.Game.UI
             float s = l.S;
             var spec = DriverSpec.Roster[_pilot];
 
-            _ui.Button(l.Back, "< Retour", false, false, _ui.Small);
+            _ui.Button(l.Back, PaddockVocabulary.Back, false, false, _ui.Small);
             var header = new Rect(l.Back.xMax + 16 * s, l.Safe.y + 4 * s, 330 * s, 46 * s);
             _ui.Plate(header);
-            _ui.Caption(new Rect(header.x + 6 * s, header.y, header.width - 6 * s, header.height), "Choisis ton pilote", UiKit.Chalk);
+            _ui.Caption(new Rect(header.x + 6 * s, header.y, header.width - 6 * s, header.height), PaddockVocabulary.PickDriver, UiKit.Chalk);
 
             // Nom du pilote au-dessus du kart, sur une plaque.
             float midX = (l.Prev.center.x + l.Next.center.x) * 0.5f;
             var nameStyle = new GUIStyle(_ui.Big) { fontSize = Mathf.RoundToInt(56 * s) };
             var namePlate = new Rect(midX - 220 * s, l.Safe.y + 64 * s, 440 * s, 104 * s);
             _ui.Plate(namePlate);
-            _ui.Label(new Rect(namePlate.x, namePlate.y, namePlate.width, 70 * s), spec.Name, nameStyle, UiKit.Chalk, TextAnchor.MiddleCenter);
+            // Plaque de numéro du pilote collée sur le bord gauche de la plaque du nom.
+            var numberRect = new Rect(namePlate.x - 58 * s, namePlate.y - 6 * s, 96 * s, 84 * s);
+            var mm = GUI.matrix;
+            GUIUtility.RotateAroundPivot(-6f, numberRect.center);
+            _ui.NumberPlate(numberRect, spec.Number.ToString(), spec.Kart);
+            GUI.matrix = mm;
+            _ui.Label(new Rect(namePlate.x + 30 * s, namePlate.y + 2 * s, namePlate.width - 30 * s, 70 * s), spec.Name, nameStyle, UiKit.Chalk, TextAnchor.MiddleCenter);
             _ui.Label(new Rect(namePlate.x, namePlate.y + 64 * s, namePlate.width, 34 * s), $"N° {spec.Number}  ·  {spec.Profile.LastName.ToUpperInvariant()}  ·  {spec.Profile.Trait}", _ui.Small, UiKit.Signal, TextAnchor.MiddleCenter);
             DrawStats(new Vector2(midX, l.Safe.y + 184 * s), s, Drivers.For(_pilot));
 
@@ -558,11 +579,11 @@ namespace TurboPattes.Game.UI
                 var a = DriverSpec.Roster[i];
                 bool sel = i == _pilot;
                 if (sel && pilotRow) UiKit.Card(new Rect(r.x - 5 * s, r.y - 5 * s, r.width + 10 * s, r.height + 10 * s), UiKit.Carbon, 23 * s);
-                UiKit.Card(r, sel ? UiKit.Red : UiKit.Alpha(UiKit.Chalk, 0.92f), 18 * s, sel && pilotRow ? 0f : 4f * s);
+                UiKit.Card(r, sel ? UiKit.Pick : UiKit.Chalk, 18 * s, sel && pilotRow ? 0f : 4f * s);
                 float rad = Mathf.Min(r.width * 0.3f, 30 * s);
                 var c = new Vector2(r.center.x, r.y + 12 * s + rad);
                 UiKit.Portrait(c, rad, a, 3 * s);
-                _ui.Label(new Rect(r.x, r.yMax - 32 * s, r.width, 26 * s), a.Name, _ui.Small, sel ? UiKit.Chalk : UiKit.Carbon, TextAnchor.MiddleCenter);
+                _ui.Label(new Rect(r.x, r.yMax - 32 * s, r.width, 26 * s), a.Name, _ui.DisplaySmall, UiKit.Carbon, TextAnchor.MiddleCenter);
             }
 
             // Réglages, sur une grande fiche blanc piste.
@@ -580,7 +601,7 @@ namespace TurboPattes.Game.UI
             string info = cup ? CupText() : chrono ? RecordText() : null;
             if (info != null)
                 _ui.Label(new Rect(l.CircuitButtons[0].x, l.CircuitButtons[0].yMax + 2 * s, l.Go.width, 26 * s), info, _ui.Small,
-                    UiKit.Red, TextAnchor.MiddleCenter);
+                    UiKit.Carbon, TextAnchor.MiddleCenter);
             Caption(l.LapButtons[0], "Tours");
             Caption(l.DifficultyButtons[0], chrono ? "Fantôme" : "Difficulté");
             for (int i = 0; i < 3; i++)
@@ -595,7 +616,7 @@ namespace TurboPattes.Game.UI
             var go = l.Go;
             bool locked = _mode == GameMode.Cup && !GameSession.CupUnlocked(_cup);
             _ui.Button(new Rect(go.x - go.width * pulse * 0.5f, go.y - go.height * pulse * 0.5f, go.width * (1f + pulse), go.height * (1f + pulse)),
-                locked ? "Coupe fermée" : "C'est parti !", true, _row == Row.Start, _ui.Medium, 1f, locked);
+                locked ? "Coupe fermée" : PaddockVocabulary.GoVerb, true, _row == Row.Start, _ui.Medium, 1f, locked);
         }
 
         void Caption(Rect under, string text, float alpha = 1f) =>

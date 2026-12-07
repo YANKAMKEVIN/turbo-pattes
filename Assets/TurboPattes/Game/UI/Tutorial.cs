@@ -92,9 +92,15 @@ namespace TurboPattes.Game.UI
             float a = Mathf.Clamp01(_left * 3f) * Mathf.Clamp01((ShowTime - _left) * 4f);
             if (Race.Input.TouchMode && !_achieved) DrawPointer(h, s, a);
             var r = new Rect(w * 0.5f - 420 * s, h * 0.7f, 840 * s, 58 * s);
-            _ui.Plate(r, a);
-            UiKit.Slash(new Rect(r.x + 14 * s, r.y + r.height * 0.2f, 8 * s, r.height * 0.6f), UiKit.Alpha(UiKit.Signal, a));
-            _ui.Label(r, _text, _ui.Medium, UiKit.Alpha(UiKit.Chalk, a), TextAnchor.MiddleCenter);
+            // Consigne de stand : autocollant jaune légèrement penché, pastille « ! » de numéro de course à gauche.
+            var m = GUI.matrix;
+            GUIUtility.RotateAroundPivot(-1.5f, r.center);
+            UiKit.Card(r, UiKit.Alpha(UiKit.Pick, a), 16 * s, 5 * s);
+            var tab = new Rect(r.x + 10 * s, r.y + 8 * s, 42 * s, r.height - 16 * s);
+            UiKit.Card(tab, UiKit.Alpha(UiKit.Carbon, a), 8 * s, 2 * s);
+            _ui.Label(tab, "!", _ui.DisplayMedium, UiKit.Alpha(UiKit.Signal, a), TextAnchor.MiddleCenter);
+            _ui.Label(new Rect(r.x + 56 * s, r.y, r.width - 70 * s, r.height), _text, _ui.Medium, UiKit.Alpha(UiKit.Carbon, a), TextAnchor.MiddleCenter);
+            GUI.matrix = m;
         }
 
         /// <summary>Anneau jaune qui pulse autour de la commande tactile visée par le conseil.</summary>
